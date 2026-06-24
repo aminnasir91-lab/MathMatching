@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZonaMath - Game Menjodohkan Matematika Interaktif</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- KaTeX for gorgeous math formatting -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: radial-gradient(circle at top, #1e1b4b 0%, #0f172a 100%);
+        }
+        .glass {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .card-glow-selected {
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.6);
+            border-color: rgba(99, 102, 241, 1);
+        }
+        .card-glow-correct {
+            box-shadow: 0 0 15px rgba(34, 197, 94, 0.5);
+            border-color: rgba(34, 197, 94, 1);
+        }
+        .card-glow-incorrect {
+            animation: shake 0.4s ease-in-out;
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.5);
+            border-color: rgba(239, 68, 68, 1);
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-100 flex flex-col justify-between overflow-x-hidden">
+
+    <!-- Confetti Canvas -->
+    <canvas id="confetti-canvas" class="absolute inset-0 pointer-events-none z-50 w-full h-full hidden"></canvas>
+
+    <!-- Header -->
+    <header class="w-full max-w-6xl mx-auto px-4 pt-6 pb-2 flex justify-between items-center">
+        <div class="flex items-center gap-3">
+            <!-- Custom Logo Replacement -->
+            <div class="rounded-xl overflow-hidden shadow-lg shadow-indigo-500/10">
+                <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhRPvanrVIx4tIq9JjlDvb91FtUqZqSN5bKxr7yNy2tJfd9xqn6p2yRre9GzXp2zgJfGNg9ReLOoLSMH05TRkh3fn-tXd7cg-nJ4C0hYWClyFhKMLRhPUFPnLFAXTOBukDEnAVNzQbh6sBWb_smUMuxw0OHbXS0O-UWvTgIxc9BwhQHlnXSuiscdlGNrA8/s320/my_custom_app_icon%20(1).png" 
+                     alt="ZonaMath Logo" 
+                     class="h-14 w-14 object-contain">
+            </div>
+            <div>
+                <h1 class="text-xl md:text-2xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-indigo-400 to-emerald-400">
+                    ZonaMath
+                </h1>
+                <p class="text-xs text-slate-400">Pusat Belajar Matematika Seru</p>
+            </div>
+        </div>
+        
+        <div class="flex items-center gap-3">
+            <button id="btn-help" class="glass hover:bg-slate-700/50 w-10 h-10 rounded-xl flex items-center justify-center transition-all">
+                <i class="fa-solid fa-circle-question text-lg text-indigo-400"></i>
+            </button>
+            <button id="btn-sound" class="glass hover:bg-slate-700/50 w-10 h-10 rounded-xl flex items-center justify-center transition-all">
+                <i id="sound-icon" class="fa-solid fa-volume-high text-lg text-emerald-400"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow w-full max-w-6xl mx-auto px-4 py-4 flex flex-col justify-center">
+        
+        <!-- Screen 1: Welcome & Kategori -->
+        <section id="screen-welcome" class="space-y-6 animate-fade-in">
+            <div class="text-center max-w-2xl mx-auto space-y-4 py-4">
+                <span class="px-3 py-1 text-xs font-semibold tracking-wider text-emerald-300 uppercase bg-emerald-500/10 rounded-full border border-emerald-500/20">
+                    Kuasai Matematika Sekarang 🚀
+                </span>
+                <h2 class="text-3xl md:text-4xl font-extrabold leading-tight text-white">
+                    Hubungkan Soal Dengan Jawaban Yang Benar!
+                </h2>
+                <p class="text-slate-400 text-sm leading-relaxed">
+                    Selamat datang di **ZonaMath**. Pilih salah satu dari 8 kategori matematika di bawah ini dan asah ketajaman otakmu sekarang!
+                </p>
+            </div>
+
+            <!-- 8 Categories Responsive Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 w-full">
+                <!-- Cards remain same but title references simplified for layout -->
+                <button onclick="startGame('arithmetic')" class="group glass p-5 rounded-2xl text-left hover:border-blue-500/50 transition-all duration-300 hover:scale-[1.02] flex items-center gap-4 h-full">
+                    <div class="bg-blue-500/10 text-blue-400 p-3.5 rounded-xl group-hover:bg-blue-500 group-hover:text-white transition-all duration-300 shrink-0">
+                        <i class="fa-solid fa-plus-minus text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-sm text-white group-hover:text-blue-300 transition-colors">Aritmatika Dasar</h3>
+                        <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">Operasi bilangan dasar (+, -, x, :).</p>
+                    </div>
+                </button>
+
+                <button onclick="startGame('algebra')" class="group glass p-5 rounded-2xl text-left hover:border-purple-500/50 transition-all duration-300 hover:scale-[1.02] flex items-center gap-4 h-full">
+                    <div class="bg-purple-500/10 text-purple-400 p-3.5 rounded-xl group-hover:bg-purple-500 group-hover:text-white transition-all duration-300 shrink-0">
+                        <i class="fa-solid fa-square-root-variable text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-sm text-white group-hover:text-purple-300 transition-colors">Aljabar & Pangkat</h3>
+                        <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">Persamaan x dan eksponen.</p>
+                    </div>
+                </button>
+
+                <button onclick="startGame('fractions')" class="group glass p-5 rounded-2xl text-left hover:border-amber-500/50 transition-all duration-300 hover:scale-[1.02] flex items-center gap-4 h-full">
+                    <div class="bg-amber-500/10 text-amber-400 p-3.5 rounded-xl group-hover:bg-amber-500 group-hover:text-white transition-all duration-300 shrink-0">
+                        <i class="fa-solid fa-percent text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-sm text-white group-hover:text-amber-300 transition-colors">Pecahan & Persen</h3>
+                        <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">Nilai desimal dan persentase.</p>
+                    </div>
+                </button>
+
+                <button onclick="startGame('geometry')" class="group glass p-5 rounded-2xl text-left hover:border-emerald-500/50 transition-all duration-300 hover:scale-[1.02] flex items-center gap-4 h-full">
+                    <div class="bg-emerald-500/10 text-emerald-400 p-3.5 rounded-xl group-hover:bg-emerald-500 group-hover:text-white transition-all duration-300 shrink-0">
+                        <i class="fa-solid fa-shapes text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-sm text-white group-hover:text-emerald-300 transition-colors">Akar & Geometri</h3>
+                        <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">Bangun datar dan akar kuadrat.</p>
+                    </div>
+                </button>
+
+                <button onclick="startGame('trigonometry')" class="group glass p-5 rounded-2xl text-left hover:border-pink-500/50 transition-all duration-300 hover:scale-[1.02] flex items-center gap-4 h-full">
+                    <div class="bg-pink-500/10 text-pink-400 p-3.5 rounded-xl group-hover:bg-pink-500 group-hover:text-white transition-all duration-300 shrink-0">
+                        <i class="fa-solid fa-chart-line text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-sm text-white group-hover:text-pink-300 transition-colors">Trigonometri</h3>
+                        <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">Sudut berelasi di 4 kuadran.</p>
+                    </div>
+                </button>
+
+                <button onclick="startGame('probability')" class="group glass p-5 rounded-2xl text-left hover:border-teal-500/50 transition-all duration-300 hover:scale-[1.02] flex items-center gap-4 h-full">
+                    <div class="bg-teal-500/10 text-teal-400 p-3.5 rounded-xl group-hover:bg-teal-500 group-hover:text-white transition-all duration-300 shrink-0">
+                        <i class="fa-solid fa-dice text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-sm text-white group-hover:text-teal-300 transition-colors">Peluang</h3>
+                        <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">Kejadian dasar dan frekuensi.</p>
+                    </div>
+                </button>
+
+                <button onclick="startGame('permutation')" class="group glass p-5 rounded-2xl text-left hover:border-orange-500/50 transition-all duration-300 hover:scale-[1.02] flex items-center gap-4 h-full">
+                    <div class="bg-orange-500/10 text-orange-400 p-3.5 rounded-xl group-hover:bg-orange-500 group-hover:text-white transition-all duration-300 shrink-0">
+                        <i class="fa-solid fa-arrow-down-up-lock text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-sm text-white group-hover:text-orange-300 transition-colors">Permutasi</h3>
+                        <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">Unsur sama, beda, dan siklis.</p>
+                    </div>
+                </button>
+
+                <button onclick="startGame('combination')" class="group glass p-5 rounded-2xl text-left hover:border-rose-500/50 transition-all duration-300 hover:scale-[1.02] flex items-center gap-4 h-full">
+                    <div class="bg-rose-500/10 text-rose-400 p-3.5 rounded-xl group-hover:bg-rose-500 group-hover:text-white transition-all duration-300 shrink-0">
+                        <i class="fa-solid fa-layer-group text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-sm text-white group-hover:text-rose-300 transition-colors">Kombinasi</h3>
+                        <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">Rumus pemilihan C(n, r).</p>
+                    </div>
+                </button>
+            </div>
+        </section>
+
+        <!-- Screen 2: Game Board -->
+        <section id="screen-game" class="hidden space-y-6 animate-fade-in">
+            <!-- Dashboard Info -->
+            <div class="glass p-4 rounded-2xl flex flex-wrap justify-between items-center gap-4">
+                <button onclick="backToMenu()" class="text-sm font-semibold bg-slate-700/50 hover:bg-slate-700 text-slate-300 px-4 py-2 rounded-xl transition-all flex items-center gap-2">
+                    <i class="fa-solid fa-arrow-left"></i> Menu Utama
+                </button>
+
+                <div class="flex items-center gap-6">
+                    <div class="text-center">
+                        <p class="text-[10px] uppercase tracking-wider text-slate-400">Kategori</p>
+                        <p id="game-category-title" class="text-sm font-bold text-indigo-400">-</p>
+                    </div>
+                    <div class="h-8 w-px bg-slate-700"></div>
+                    <div class="text-center">
+                        <p class="text-[10px] uppercase tracking-wider text-slate-400">Waktu</p>
+                        <p id="game-timer" class="text-sm font-bold text-emerald-400 font-mono">00:00</p>
+                    </div>
+                    <div class="h-8 w-px bg-slate-700"></div>
+                    <div class="text-center">
+                        <p class="text-[10px] uppercase tracking-wider text-slate-400">Salah</p>
+                        <p id="game-mistakes" class="text-sm font-bold text-rose-400">0</p>
+                    </div>
+                    <div class="h-8 w-px bg-slate-700"></div>
+                    <div class="text-center">
+                        <p class="text-[10px] uppercase tracking-wider text-slate-400">Kemajuan</p>
+                        <p id="game-progress" class="text-sm font-bold text-indigo-300">0 / 6</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Matching Layout Container -->
+            <div class="relative grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto items-stretch">
+                <div class="space-y-3">
+                    <div class="text-xs font-bold text-indigo-400 uppercase tracking-widest pl-2 mb-1">Soal</div>
+                    <div id="col-questions" class="space-y-3"></div>
+                </div>
+                <div class="space-y-3">
+                    <div class="text-xs font-bold text-emerald-400 uppercase tracking-widest pl-2 mb-1">Jawaban</div>
+                    <div id="col-answers" class="space-y-3"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Screen 3: Results -->
+        <section id="screen-result" class="hidden max-w-md mx-auto glass p-8 rounded-3xl text-center space-y-6 shadow-2xl relative overflow-hidden">
+            <div class="w-20 h-20 bg-emerald-500/15 text-emerald-400 rounded-full flex items-center justify-center mx-auto text-4xl animate-bounce">
+                <i class="fa-solid fa-crown"></i>
+            </div>
+            <div class="space-y-2">
+                <h2 class="text-3xl font-extrabold text-white">Selesai! 🎉</h2>
+                <p class="text-slate-400 text-sm">Hebat sekali! Kamu berhasil menjodohkan semua tantangan ZonaMath.</p>
+            </div>
+            <div class="bg-slate-800/50 rounded-2xl p-4 border border-slate-700/50 text-left space-y-3">
+                <div class="flex justify-between items-center"><span class="text-slate-400 text-sm">Kategori:</span><span id="res-category" class="font-bold text-white text-sm">-</span></div>
+                <div class="flex justify-between items-center"><span class="text-slate-400 text-sm">Waktu:</span><span id="res-time" class="font-bold text-emerald-400 text-sm font-mono">-</span></div>
+                <div class="flex justify-between items-center"><span class="text-slate-400 text-sm">Kesalahan:</span><span id="res-mistakes" class="font-bold text-rose-400 text-sm">-</span></div>
+                <div class="flex justify-between items-center"><span class="text-slate-400 text-sm">Akurasi:</span><span id="res-accuracy" class="font-bold text-amber-400 text-sm">-</span></div>
+            </div>
+            <div class="flex flex-col gap-3">
+                <button onclick="restartGame()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 px-6 rounded-2xl shadow-lg transition-all flex items-center justify-center gap-2"><i class="fa-solid fa-rotate-right"></i> Main Lagi</button>
+                <button onclick="backToMenu()" class="w-full bg-slate-700/50 hover:bg-slate-700 text-slate-300 font-bold py-3 px-6 rounded-2xl transition-all">Menu Utama</button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Help Modal -->
+    <div id="modal-help" class="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 hidden">
+        <div class="glass p-6 rounded-3xl max-w-md w-full space-y-4 animate-fade-in">
+            <div class="flex justify-between items-center">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2"><i class="fa-solid fa-circle-info text-indigo-400"></i> Cara Bermain</h3>
+                <button id="btn-close-help" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="text-sm text-slate-300 space-y-3 leading-relaxed">
+                <p>1. Pilih kartu soal di kiri, lalu pilih jawaban di kanan yang sesuai.</p>
+                <p>2. Pasangan yang benar akan berubah menjadi hijau dan terkunci.</p>
+                <p>3. Jika salah, kartu akan bergetar dan Anda bisa mencoba lagi.</p>
+                <p>4. Jodohkan semua 6 pasangan untuk memenangkan ronde!</p>
+            </div>
+            <button id="btn-close-help-confirm" class="w-full bg-indigo-600 text-white font-bold py-2.5 rounded-xl">Mengerti</button>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="w-full text-center py-4 text-xs text-slate-500 border-t border-slate-800/50">
+        &copy; 2026 ZonaMath. Dibuat untuk belajar matematika lebih menyenangkan.
+    </footer>
+
+    <!-- Audio & Game Engine Logic -->
+    <script>
+        const gameData = {
+            arithmetic: [{q:"12 \\times 8",a:"96"},{q:"154-67",a:"87"},{q:"125 \\div 5",a:"25"},{q:"18+27+9",a:"54"},{q:"9 \\times 9-11",a:"70"},{q:"360 \\div 12",a:"30"}],
+            algebra: [{q:"2x+7=19 \\rightarrow x=?",a:"6"},{q:"3^4",a:"81"},{q:"2^5-2",a:"30"},{q:"x^2-9=0 \\rightarrow x=? (x>0)",a:"3"},{q:"5x-4=3x+12 \\rightarrow x=?",a:"8"},{q:"4^3 \\div 2",a:"32"}],
+            fractions: [{q:"25\\% \\text{ dari } 160",a:"40"},{q:"\\frac{3}{4} \\text{ (desimal)}",a:"0,75"},{q:"1,25+\\frac{1}{2}",a:"1,75"},{q:"10\\% \\text{ dari } 450",a:"45"},{q:"\\frac{1}{5} \\text{ dari } 250",a:"50"},{q:"1-0,15",a:"0,85"}],
+            geometry: [{q:"\\sqrt{196}",a:"14"},{q:"L. Persegi p=8, l=6",a:"48"},{q:"K. Persegi s=12",a:"48"},{q:"\\sqrt{625}",a:"25"},{q:"V. Kubus s=3",a:"27"},{q:"L. Segitiga a=10, t=8",a:"40"}],
+            trigonometry: [{q:"\\sin(150^\\circ)",a:"\\frac{1}{2}"},{q:"\\cos(120^\\circ)",a:"-\\frac{1}{2}"},{q:"\\sin(240^\\circ)",a:"-\\frac{1}{2}\\sqrt{3}"},{q:"\\cos(315^\\circ)",a:"\\frac{1}{2}\\sqrt{2}"},{q:"\\tan(135^\\circ)",a:"-1"},{q:"\\tan(240^\\circ)",a:"\\sqrt{3}"}],
+            probability: [{q:"Peluang angka ganjil (dadu)",a:"\\frac{1}{2}"},{q:"Fr. harapan koin (100 lempar)",a:"50"},{q:"Peluang dadu 2 atau 5",a:"\\frac{1}{3}"},{q:"P. dadu ganjil \\& koin angka",a:"\\frac{1}{4}"},{q:"P. kartu As (52 kartu)",a:"\\frac{1}{13}"},{q:"Fr. h. dadu genap (180 lempar)",a:"90"}],
+            permutation: [{q:"P(5, 3)",a:"60"},{q:"P(6, 2)",a:"30"},{q:"Susunan siklis 4 orang",a:"6"},{q:"Susunan siklis 5 orang",a:"24"},{q:"Susunan kata 'ADA'",a:"3"},{q:"Susunan kata 'BUKU'",a:"12"}],
+            combination: [{q:"C(5, 2)",a:"10"},{q:"C(6, 3)",a:"20"},{q:"C(4, 2)",a:"6"},{q:"C(7, 2)",a:"21"},{q:"C(8, 2)",a:"28"},{q:"C(9, 2)",a:"36"}]
+        };
+
+        const categoryNames = {
+            arithmetic: "Aritmatika Dasar", algebra: "Aljabar & Pangkat", fractions: "Pecahan & Persen", geometry: "Akar & Geometri",
+            trigonometry: "Trigonometri", probability: "Peluang", permutation: "Permutasi", combination: "Kombinasi"
+        };
+
+        let currentCategory = "", selectedQuestion = null, selectedAnswer = null, matchesFound = 0, mistakesCount = 0, timerInterval = null, secondsElapsed = 0, isMuted = false, isGameActive = false, audioCtx = null;
+
+        function initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+        function playSound(type) {
+            if (isMuted) return; initAudio(); if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            if (type === 'select') { osc.frequency.setValueAtTime(400, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1); osc.start(); osc.stop(audioCtx.currentTime + 0.1); }
+            else if (type === 'success') { [523, 659, 783].forEach((f, i) => { const o = audioCtx.createOscillator(); const g = audioCtx.createGain(); o.connect(g); g.connect(audioCtx.destination); o.frequency.setValueAtTime(f, audioCtx.currentTime + i*0.08); g.gain.setValueAtTime(0.1, audioCtx.currentTime+i*0.08); g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime+i*0.08+0.2); o.start(audioCtx.currentTime+i*0.08); o.stop(audioCtx.currentTime+i*0.08+0.2); }); }
+            else if (type === 'error') { osc.type = 'sawtooth'; osc.frequency.setValueAtTime(120, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2); osc.start(); osc.stop(audioCtx.currentTime + 0.2); }
+        }
+
+        function startGame(category) {
+            initAudio(); currentCategory = category; matchesFound = 0; mistakesCount = 0; secondsElapsed = 0; selectedQuestion = null; selectedAnswer = null; isGameActive = true;
+            document.getElementById("game-category-title").innerText = categoryNames[category];
+            document.getElementById("game-mistakes").innerText = mistakesCount;
+            document.getElementById("game-progress").innerText = `0 / 6`;
+            const currentSet = gameData[category];
+            const pairs = currentSet.map((item, idx) => ({ id: idx, q: item.q, a: item.a }));
+            const questionsShuffled = shuffle([...pairs]); const answersShuffled = shuffle([...pairs]);
+            const colQ = document.getElementById("col-questions"); const colA = document.getElementById("col-answers");
+            colQ.innerHTML = ""; colA.innerHTML = "";
+            questionsShuffled.forEach(item => {
+                const btn = document.createElement("button");
+                btn.className = "w-full text-left p-4 rounded-xl glass hover:border-indigo-500/30 transition-all flex items-center justify-between group active:scale-[0.99]";
+                btn.setAttribute("data-id", item.id);
+                btn.innerHTML = `<div class="question-text text-sm font-semibold text-slate-200">$${item.q}$</div><div class="w-5 h-5 rounded-full border border-slate-600 flex items-center justify-center text-indigo-400"><i class="fa-solid fa-circle text-[6px] hidden group-hover:block"></i></div>`;
+                btn.onclick = () => selectQuestion(btn); colQ.appendChild(btn);
+            });
+            answersShuffled.forEach(item => {
+                const btn = document.createElement("button");
+                btn.className = "w-full text-left p-4 rounded-xl glass hover:border-emerald-500/30 transition-all flex items-center justify-between group active:scale-[0.99]";
+                btn.setAttribute("data-id", item.id);
+                btn.innerHTML = `<div class="answer-text text-sm font-bold text-slate-100">$${item.a}$</div><div class="w-5 h-5 rounded-full border border-slate-600 flex items-center justify-center text-emerald-400"><i class="fa-solid fa-circle text-[6px] hidden group-hover:block"></i></div>`;
+                btn.onclick = () => selectAnswer(btn); colA.appendChild(btn);
+            });
+            setTimeout(() => { document.querySelectorAll('.question-text, .answer-text').forEach(el => katex.render(el.textContent.replace(/\$/g, ''), el, { throwOnError: false })); }, 50);
+            document.getElementById("screen-welcome").classList.add("hidden"); document.getElementById("screen-result").classList.add("hidden"); document.getElementById("screen-game").classList.remove("hidden");
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => { secondsElapsed++; const m = String(Math.floor(secondsElapsed/60)).padStart(2,"0"); const s = String(secondsElapsed%60).padStart(2,"0"); document.getElementById("game-timer").innerText = `${m}:${s}`; }, 1000);
+        }
+
+        function selectQuestion(el) { if (!isGameActive || el.classList.contains("card-glow-correct")) return; playSound('select'); if (selectedQuestion) selectedQuestion.el.classList.remove("card-glow-selected", "border-indigo-500"); selectedQuestion = { el, id: el.getAttribute("data-id") }; el.classList.add("card-glow-selected", "border-indigo-500"); checkMatch(); }
+        function selectAnswer(el) { if (!isGameActive || el.classList.contains("card-glow-correct")) return; playSound('select'); if (selectedAnswer) selectedAnswer.el.classList.remove("card-glow-selected", "border-emerald-500"); selectedAnswer = { el, id: el.getAttribute("data-id") }; el.classList.add("card-glow-selected", "border-emerald-500"); checkMatch(); }
+
+        function checkMatch() {
+            if (selectedQuestion && selectedAnswer) {
+                isGameActive = false; const qEl = selectedQuestion.el; const aEl = selectedAnswer.el;
+                if (selectedQuestion.id === selectedAnswer.id) {
+                    playSound('success'); qEl.classList.add("card-glow-correct", "bg-emerald-900/20"); aEl.classList.add("card-glow-correct", "bg-emerald-900/20");
+                    qEl.querySelector("div:last-child").innerHTML = `<i class="fa-solid fa-circle-check text-emerald-400"></i>`; aEl.querySelector("div:last-child").innerHTML = `<i class="fa-solid fa-circle-check text-emerald-400"></i>`;
+                    matchesFound++; document.getElementById("game-progress").innerText = `${matchesFound} / 6`;
+                    selectedQuestion = null; selectedAnswer = null; isGameActive = true; if (matchesFound === 6) endGame();
+                } else {
+                    playSound('error'); mistakesCount++; document.getElementById("game-mistakes").innerText = mistakesCount;
+                    qEl.classList.add("card-glow-incorrect"); aEl.classList.add("card-glow-incorrect");
+                    setTimeout(() => { qEl.classList.remove("card-glow-incorrect", "card-glow-selected", "border-indigo-500"); aEl.classList.remove("card-glow-incorrect", "card-glow-selected", "border-emerald-500"); selectedQuestion = null; selectedAnswer = null; isGameActive = true; }, 800);
+                }
+            }
+        }
+
+        function endGame() {
+            isGameActive = false; clearInterval(timerInterval); startConfetti();
+            document.getElementById("res-category").innerText = categoryNames[currentCategory];
+            document.getElementById("res-time").innerText = document.getElementById("game-timer").innerText;
+            document.getElementById("res-mistakes").innerText = mistakesCount;
+            document.getElementById("res-accuracy").innerText = mistakesCount === 0 ? "Sempurna!" : "Bagus!";
+            setTimeout(() => { document.getElementById("screen-game").classList.add("hidden"); document.getElementById("screen-result").classList.remove("hidden"); }, 800);
+        }
+
+        function backToMenu() { clearInterval(timerInterval); stopConfetti(); document.getElementById("screen-game").classList.add("hidden"); document.getElementById("screen-result").classList.add("hidden"); document.getElementById("screen-welcome").classList.remove("hidden"); }
+        function restartGame() { stopConfetti(); startGame(currentCategory); }
+        function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+        const helpModal = document.getElementById("modal-help");
+        document.getElementById("btn-help").onclick = () => helpModal.classList.remove("hidden");
+        document.getElementById("btn-close-help").onclick = () => helpModal.classList.add("hidden");
+        document.getElementById("btn-close-help-confirm").onclick = () => helpModal.classList.add("hidden");
+        document.getElementById("btn-sound").onclick = () => { isMuted = !isMuted; document.getElementById("sound-icon").className = isMuted ? "fa-solid fa-volume-xmark text-lg text-rose-400" : "fa-solid fa-volume-high text-lg text-emerald-400"; };
+
+        const canvas = document.getElementById('confetti-canvas'); const ctx = canvas.getContext('2d');
+        let confettiActive = false; let particles = [];
+        function startConfetti() { canvas.classList.remove("hidden"); canvas.width = window.innerWidth; canvas.height = window.innerHeight; confettiActive = true; particles = []; for (let i = 0; i < 100; i++) particles.push({ x: Math.random()*canvas.width, y: Math.random()*canvas.height-canvas.height, size: Math.random()*6+4, color: ['#6366f1','#10b981','#f59e0b','#ec4899'][Math.floor(Math.random()*4)], speedY: Math.random()*3+2, speedX: Math.random()*2-1 }); updateConfetti(); }
+        function updateConfetti() { if (!confettiActive) return; ctx.clearRect(0,0,canvas.width,canvas.height); particles.forEach(p => { p.y += p.speedY; p.x += p.speedX; ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, p.size, p.size); }); if (particles.some(p => p.y < canvas.height)) requestAnimationFrame(updateConfetti); else stopConfetti(); }
+        function stopConfetti() { confettiActive = false; canvas.classList.add("hidden"); }
+    </script>
+</body>
+</html>
